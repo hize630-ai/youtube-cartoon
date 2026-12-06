@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f0f0f">
+<title>YouTube Cartoon</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0f0f0f;--chip:#272727;--text:#f1f1f1;--sub:#aaa;--red:#f00}
+html,body{background:var(--bg);color:var(--text);font-family:Roboto,Arial,sans-serif}
+body{padding-top:calc(56px + env(safe-area-inset-top,0px));padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))}
+button{font-family:inherit}
+header{position:fixed;top:0;left:0;right:0;z-index:10;background:var(--bg);padding:env(safe-area-inset-top,0px) 12px 0;height:calc(56px + env(safe-area-inset-top,0px));display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:4px;font-size:19px;white-space:nowrap;font-weight:700;letter-spacing:-1px}
+.logo i{width:30px;height:21px;background:var(--red);border-radius:6px;position:relative}
+.logo i:after{content:"";position:absolute;left:12px;top:5px;border-left:8px solid #fff;border-top:5.5px solid transparent;border-bottom:5.5px solid transparent}
+.icon{background:none;border:0;color:var(--text);width:40px;height:40px;display:grid;place-items:center;cursor:pointer}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#searchbar{display:none;flex:1;align-items:center;gap:6px}
+#searchbar input{flex:1;height:38px;border-radius:19px;border:1px solid #303030;background:#121212;color:var(--text);padding:0 16px;font-size:16px;outline:none}
+.searching #searchbar{display:flex}.searching .logo,.searching #openSearch{display:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 12px;scrollbar-width:none;position:sticky;top:calc(56px + env(safe-area-inset-top,0px));background:var(--bg);z-index:5}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:0;background:var(--chip);color:var(--text);padding:8px 13px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer}
+.chip.on{background:var(--text);color:#0f0f0f}
+.card{display:block;margin-bottom:20px;cursor:pointer}
+.thumb{position:relative;aspect-ratio:16/9;background:#222 center/cover no-repeat}
+.dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.8);font-size:12px;font-weight:500;padding:1px 4px;border-radius:4px}
+.meta{display:flex;gap:12px;padding:12px 12px 0}
+.ava{flex:none;width:36px;height:36px;border-radius:50%;background:#8b4513;display:grid;place-items:center;font-weight:700}
+.ava.big{width:52px;height:52px;font-size:20px}
+.ava.sm{width:32px;height:32px;font-size:14px}
+.meta h3{font-size:15px;font-weight:500;line-height:1.35;margin-bottom:3px}
+.meta p{font-size:12.5px;color:var(--sub)}
+.empty{text-align:center;color:var(--sub);padding:60px 20px;line-height:1.6}
+.strip{display:flex;gap:16px;overflow-x:auto;padding:6px 12px 16px;scrollbar-width:none}
+.sc{flex:none;width:64px;text-align:center;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.sc span{max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:10;background:var(--bg);display:flex;justify-content:space-around;padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid #222}
+nav button{background:none;border:0;color:var(--text);font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px;width:25%;cursor:pointer}
+nav svg{stroke-width:1.8}
+/* trang phát */
+#player{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;display:none;padding-bottom:30px}
+#player.show{display:block}
+.pwrap{position:sticky;top:0;background:#000;padding-top:env(safe-area-inset-top,0px);z-index:2}
+.pwrap video,.pwrap iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}
+.back{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:8px;z-index:3;background:rgba(0,0,0,.55);border-radius:50%}
+.back.sr{left:auto;right:8px}
+.pinfo{padding:12px}
+.pinfo h2{font-size:18px;font-weight:500;line-height:1.35;margin-bottom:8px}
+.desc{background:var(--chip);border-radius:12px;padding:12px;font-size:14px;line-height:1.5;cursor:pointer}
+.desc .line{font-weight:500;font-size:13px;margin-bottom:4px}
+.desc .stats{display:none;justify-content:space-around;text-align:center;padding:6px 0 12px}
+.desc .stats b{display:block;font-size:18px}.desc .stats span{font-size:12px;color:var(--sub)}
+.desc .dt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
+.desc .mr{color:var(--sub);font-weight:500}.desc .mr:after{content:"...xem thêm"}
+.desc.open .line{display:none}.desc.open .stats{display:flex}
+.desc.open .dt{display:block}.desc.open .mr:after{content:"Ẩn bớt"}
+.chrow{display:flex;align-items:center;gap:10px;margin-top:14px}
+.chrow b{flex:1;font-size:14px;font-weight:500}
+.sub{border:0;border-radius:18px;background:var(--text);color:#0f0f0f;padding:9px 16px;font-size:14px;font-weight:500;cursor:pointer}
+.sub.on{background:var(--chip);color:var(--text)}
+.acts{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:12px 0}
+.act{flex:none;display:inline-flex;align-items:center;gap:8px;border:0;background:var(--chip);color:var(--text);border-radius:18px;padding:9px 16px;font-size:14px;font-weight:500;cursor:pointer}
+.act svg{width:20px;height:20px}
+.act.on svg{fill:var(--text)}.act.hrt.on svg{fill:#ff3b5c;stroke:#ff3b5c}
+.act.pop svg{animation:pop .3s}
+@keyframes pop{50%{transform:scale(1.35)}}
+.cm{background:var(--chip);border-radius:12px;padding:12px;margin:0 0 20px;cursor:pointer}
+.cm .ch{font-size:15px;font-weight:500;margin-bottom:10px}.cm .ch span{color:var(--sub);font-size:13px;margin-left:6px}
+.cp{display:flex;align-items:center;gap:10px}
+.ph{flex:1;min-width:0;background:#3a3a3a;border-radius:18px;padding:9px 14px;font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{padding:0 12px 10px;font-weight:500}
+.rel{display:flex;gap:10px;padding:0 12px;margin-bottom:12px;cursor:pointer}
+.rel .thumb{width:168px;flex:none;border-radius:8px}
+.ri h3{font-size:14px;font-weight:500;line-height:1.3;margin-bottom:4px}
+.ri p{font-size:12px;color:var(--sub)}
+.hr{display:flex;align-items:center}
+.searching .hr{display:none}
+#acc .av{width:30px;height:30px;border-radius:50%;background:#6a3fd1;display:grid;place-items:center;font-weight:700;font-size:14px}
+#acct{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:none;align-items:flex-end}
+#acct.show{display:flex}
+.ab{width:100%;background:#212121;border-radius:16px 16px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom,0px));max-height:90vh;overflow-y:auto}
+.ab h3{font-size:18px;font-weight:600;margin-bottom:6px}
+.ab p{font-size:13px;color:var(--sub);line-height:1.5;margin-bottom:14px}
+.ab input{display:block;width:100%;height:44px;border:1px solid #444;border-radius:10px;background:#121212;color:var(--text);padding:0 14px;font-size:15px;margin-bottom:10px;outline:none}
+.ab .sub{width:100%;padding:12px;font-size:15px;border-radius:22px}
+.pf{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.pf .ava{width:56px;height:56px;font-size:24px;background:#6a3fd1}
+.pf b{font-size:17px;display:block}.pf span{font-size:13px;color:var(--sub)}
+.err{color:#ff6b6b;font-size:13px;margin-bottom:8px}
+/* bảng bình luận */
+#sheet{position:fixed;left:0;right:0;bottom:0;top:calc(56.25vw + env(safe-area-inset-top,0px));z-index:30;background:var(--bg);border-radius:16px 16px 0 0;display:none;flex-direction:column;border-top:1px solid #222}
+#sheet.show{display:flex}
+.grip{width:40px;height:4px;border-radius:2px;background:#555;margin:8px auto 0}
+.sh{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 4px 16px}
+.sh b{font-size:18px;font-weight:600}
+.tabs{display:flex;gap:8px;padding:8px 16px 12px;border-bottom:1px solid #222}
+#cl{flex:1;overflow-y:auto;padding:14px 16px}
+.cmt{display:flex;gap:12px;margin-bottom:18px;font-size:14px;line-height:1.4}
+.cb{flex:1;min-width:0;word-wrap:break-word}
+.cb small{display:block;color:var(--sub);font-size:12px;margin-bottom:2px}
+.cact{display:flex;align-items:center;gap:6px;margin-top:6px}
+.cact button{background:none;border:0;color:var(--text);display:flex;align-items:center;gap:6px;padding:6px 10px 6px 0;font-size:13px;cursor:pointer}
+.cact svg{width:20px;height:20px}.cact .on svg{fill:var(--text)}
+.cact .del{color:var(--sub);margin-left:auto}
+.sin{display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #222}
+.sin input{flex:1;min-width:0;height:40px;border:0;border-radius:20px;background:var(--chip);color:var(--text);padding:0 16px;font-size:15px;outline:none}
+</style>
+</head>
+<body>
+<header id="hd">
+  <div class="logo"><i></i>YouTube Cartoon</div>
+  <div id="searchbar">
+    <button class="icon" id="closeSearch" aria-label="Đóng tìm kiếm"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <input id="q" type="search" placeholder="Tìm phim hoạt hình" autocomplete="off">
+  </div>
+  <div class="hr">
+    <button class="icon" id="openSearch" aria-label="Tìm kiếm"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>
+    <button class="icon" id="acc" onclick="openAcc()" aria-label="Tài khoản"></button>
+  </div>
+</header>
+
+<div class="chips" id="chips"></div>
+<main id="list"></main>
+
+<nav>
+  <button onclick="goHome()"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Trang chủ</button>
+  <button onclick="pick('Phim ngắn')"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>Phim ngắn</button>
+  <button onclick="pick('Kênh đăng ký')"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="3"/><path d="M6 5h12M8 2h8M10 13l5 3-5 3z"/></svg>Kênh đăng ký</button>
+  <button onclick="pick('Đã thích')"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.5 5c2 0 3.6 1.1 5.5 3 1.9-1.9 3.5-3 5.5-3C21 5 22.8 8.6 21.5 11.8 19.5 16.4 12 21 12 21z"/></svg>Đã thích</button>
+</nav>
+
+<section id="player">
+  <button class="icon back" onclick="history.back()" aria-label="Quay lại"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <button class="icon back sr" onclick="searchFromPlayer()" aria-label="Tìm kiếm"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>
+  <div class="pwrap" id="pwrap"></div>
+  <div class="pinfo">
+    <h2 id="pt"></h2>
+    <div class="desc" id="pd" onclick="this.classList.toggle('open')">
+      <div class="line" id="pl"></div>
+      <div class="stats"><div><b id="st1"></b><span>Lượt thích</span></div><div><b id="st2"></b><span>Lượt xem</span></div><div><b id="st3"></b><span>Ngày đăng</span></div></div>
+      <div class="dt" id="pdt"></div>
+      <span class="mr"></span>
+    </div>
+    <div class="chrow"><div class="ava" id="pa"></div><b id="pc"></b><button class="sub" id="sb" onclick="toggleSub()"></button></div>
+    <div class="acts" id="acts"></div>
+    <div class="cm" onclick="openSheet()">
+      <div class="ch">Bình luận<span id="cn"></span></div>
+      <div class="cp"><div class="ava sm me">B</div><div class="ph" id="cprev">Bình luận...</div></div>
+    </div>
+    <div class="more">Video khác</div>
+  </div>
+  <div id="related"></div>
+</section>
+
+<div id="acct" onclick="if(event.target===this)history.back()"><div class="ab" id="ab"></div></div>
+
+<div id="sheet">
+  <div class="grip"></div>
+  <div class="sh"><b>Bình luận</b><button class="icon" onclick="history.back()" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="tabs"><button class="chip on" id="t0" onclick="tab(0)">Nổi bật nhất</button><button class="chip" id="t1" onclick="tab(1)">Mới nhất</button></div>
+  <div id="cl"></div>
+  <div class="sin"><div class="ava sm me">B</div><input id="ci" placeholder="Bình luận..." maxlength="300" onkeydown="if(event.key==='Enter')addCm()"><button class="sub" onclick="addCm()">Gửi</button></div>
+</div>
+
+<script>
+/* ===== DANH SÁCH PHIM: sửa ở đây =====
+ type "youtube": điền id.  type "mp4": điền src (link file .mp4) và thumb (ảnh bìa).
+ Có thể thêm: likes (lượt thích), views (lượt xem), date (ngày đăng), desc (mô tả). */
+const CATS = ["Tất cả","Kênh đăng ký","Đã thích","Phim ngắn","Phim dài"];
+const VIDEOS = [
+  {title:"Big Buck Bunny",channel:"Blender Foundation",cat:"Phim ngắn",dur:"9:56",views:"Phim mẫu",likes:"480",date:"27 thg 9 2026",type:"youtube",id:"aqz-KE-bpKQ",desc:"Phim hoạt hình mẫu để thử ứng dụng. Thay bằng phim của bạn trong danh sách VIDEOS."},
+  {title:"Sintel",channel:"Blender Foundation",cat:"Phim dài",dur:"14:48",views:"Phim mẫu",likes:"320",date:"1 thg 10 2026",type:"youtube",id:"eRsGyueVLvQ",desc:"Phim hoạt hình mẫu thứ hai."},
+  {title:"Big Buck Bunny (file mp4)",channel:"Internet Archive",cat:"Phim ngắn",dur:"9:56",views:"Phim mẫu",likes:"90",date:"5 thg 10 2026",type:"mp4",src:"https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4",thumb:"https://img.youtube.com/vi/aqz-KE-bpKQ/hqdefault.jpg",desc:"Ví dụ phát trực tiếp từ link file mp4."}
+];
+
+let cat="Tất cả",term="",curIdx=0,tabIdx=0;
+const $=s=>document.getElementById(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const thumbOf=v=>v.thumb||(v.type==="youtube"?`https://img.youtube.com/vi/${v.id}/hqdefault.jpg`:"");
+const vkey=v=>v.id||v.src||v.title;
+const ico=(p,st="")=>`<svg viewBox="0 0 24 24" style="${st}"><path d="${p}"/></svg>`;
+const IC={up:ico("M7 11v10H3V11zM7 11l4-8c1.6 0 2.6 1.1 2.3 2.6L12.7 9H19a2 2 0 012 2.3l-1.3 7A2 2 0 0117.7 20H7"),
+ heart:ico("M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.5 5c2 0 3.6 1.1 5.5 3 1.9-1.9 3.5-3 5.5-3C21 5 22.8 8.6 21.5 11.8 19.5 16.4 12 21 12 21z"),
+ share:ico("M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13")};
+IC.down=ico("M7 11v10H3V11zM7 11l4-8c1.6 0 2.6 1.1 2.3 2.6L12.7 9H19a2 2 0 012 2.3l-1.3 7A2 2 0 0117.7 20H7","transform:rotate(180deg)");
+
+/* lưu trên máy */
+const ls={get(k,d){try{const r=localStorage.getItem(k);return r===null?d:JSON.parse(r)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const has=(k,x)=>ls.get(k,[]).includes(x);
+function flip(k,x){let a=ls.get(k,[]);const on=!a.includes(x);a=on?[...a,x]:a.filter(y=>y!==x);ls.set(k,a);return on}
+function drop(k,x){ls.set(k,ls.get(k,[]).filter(y=>y!==x))}
+
+/* trang chủ */
+function cardHTML(v,i){
+  return `<div class="card" onclick="play(${i})"><div class="thumb" style="background-image:url('${thumbOf(v)}')"><span class="dur">${esc(v.dur||"")}</span></div>
+  <div class="meta"><div class="ava">${esc(v.channel[0])}</div><div><h3>${esc(v.title)}</h3><p>${esc(v.channel)} • ${esc(v.views||"")}</p></div></div></div>`;
+}
+function relHTML(v,i){
+  return `<div class="rel" onclick="play(${i})"><div class="thumb" style="background-image:url('${thumbOf(v)}')"><span class="dur">${esc(v.dur||"")}</span></div>
+  <div class="ri"><h3>${esc(v.title)}</h3><p>${esc(v.channel)}<br>${esc(v.views||"")}</p></div></div>`;
+}
+function render(){
+  $("chips").innerHTML=CATS.map(c=>`<button class="chip ${c===cat?"on":""}" onclick="pick('${c}')">${c}</button>`).join("");
+  const subs=ls.get("subs",[]),hearts=ls.get("hearts",[]),isSub=cat==="Kênh đăng ký",isLike=cat==="Đã thích";
+  if(isSub&&!subs.length){$("list").innerHTML=`<div class="empty">Bạn chưa đăng ký kênh nào.<br>Mở một phim rồi bấm Đăng ký.</div>`;return}
+  if(isLike&&!hearts.length){$("list").innerHTML=`<div class="empty">Bạn chưa thả tim phim nào.<br>Mở một phim rồi bấm biểu tượng trái tim.</div>`;return}
+  const rows=VIDEOS.map((v,i)=>[v,i]).filter(([v])=>(isSub?subs.includes(v.channel):isLike?hearts.includes(vkey(v)):(cat==="Tất cả"||v.cat===cat))&&v.title.toLowerCase().includes(term));
+  const strip=isSub?`<div class="strip">${subs.map(c=>`<div class="sc"><div class="ava big">${esc(c[0])}</div><span>${esc(c)}</span></div>`).join("")}</div>`:"";
+  $("list").innerHTML=strip+(rows.length?rows.map(([v,i])=>cardHTML(v,i)).join(""):`<div class="empty">Không tìm thấy phim nào.</div>`);
+}
+function pick(c){cat=c;closePlayer();render();scrollTo(0,0)}
+function goHome(){cat="Tất cả";term="";$("q").value="";$("hd").classList.remove("searching");closePlayer();render();scrollTo(0,0)}
+
+/* trang phát */
+function play(i){
+  const v=VIDEOS[i];curIdx=i;
+  $("pwrap").innerHTML=v.type==="youtube"
+    ?`<iframe src="https://www.youtube.com/embed/${v.id}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`
+    :`<video src="${v.src}" controls autoplay playsinline poster="${thumbOf(v)}"></video>`;
+  $("pt").textContent=v.title;
+  $("pl").textContent=[v.views,v.date].filter(Boolean).join(" • ");
+  $("st1").textContent=v.likes||"–";$("st2").textContent=v.views||"–";$("st3").textContent=v.date||"–";
+  $("pdt").textContent=v.desc||"";$("pd").classList.remove("open");
+  $("related").innerHTML=VIDEOS.map((x,j)=>j===i?"":relHTML(x,j)).join("");
+  const was=$("player").classList.contains("show");
+  $("player").classList.add("show");$("player").scrollTop=0;
+  history[was?"replaceState":"pushState"]({p:1},"");
+  updateSub();updateActs();tab(0);
+}
+function closePlayer(){$("sheet").classList.remove("show");$("pwrap").innerHTML="";$("player").classList.remove("show")}
+addEventListener("popstate",()=>{if($("acct").classList.contains("show"))$("acct").classList.remove("show");else if($("sheet").classList.contains("show"))$("sheet").classList.remove("show");else closePlayer()});
+
+function toggleSub(){if(needLogin())return;flip("subs",VIDEOS[curIdx].channel);updateSub();render()}
+function updateSub(){
+  const c=VIDEOS[curIdx].channel,on=has("subs",c);
+  $("pa").textContent=c[0];$("pc").textContent=c;
+  $("sb").textContent=on?"Đã đăng ký":"Đăng ký";$("sb").classList.toggle("on",on);
+}
+function updateActs(pop){
+  const v=VIDEOS[curIdx],k=vkey(v);
+  const b=(n,cls,icon,label)=>`<button class="act ${cls} ${has(n,k)?"on":""} ${pop===n?"pop":""}" onclick="act('${n}')">${icon}${label}</button>`;
+  $("acts").innerHTML=b("likes","",IC.up,esc(v.likes||"Thích"))+b("dislikes","",IC.down,"")+b("hearts","hrt",IC.heart,has("hearts",k)?"Đã thả tim":"Thả tim")
+    +`<button class="act" onclick="shareV()">${IC.share}Chia sẻ</button>`;
+}
+function act(n){
+  if(needLogin())return;
+  const k=vkey(VIDEOS[curIdx]),on=flip(n,k);
+  if(on&&n==="likes")drop("dislikes",k);
+  if(on&&n==="dislikes")drop("likes",k);
+  updateActs(on?n:"");render();
+}
+function shareV(){
+  const v=VIDEOS[curIdx],url=v.type==="youtube"?"https://youtu.be/"+v.id:v.src;
+  if(navigator.share)navigator.share({title:v.title,url}).catch(()=>{});
+  else if(navigator.clipboard)navigator.clipboard.writeText(url).catch(()=>{});
+}
+
+/* bình luận */
+const cmKey=()=>"cm:"+vkey(VIDEOS[curIdx]);
+function ago(t){const s=(Date.now()-t)/1000;if(s<60)return"vừa xong";if(s<3600)return Math.floor(s/60)+" phút trước";if(s<86400)return Math.floor(s/3600)+" giờ trước";return Math.floor(s/86400)+" ngày trước"}
+function openSheet(){$("sheet").classList.add("show");history.pushState({s:1},"")}
+function tab(i){tabIdx=i;$("t0").classList.toggle("on",i===0);$("t1").classList.toggle("on",i===1);renderCm()}
+function renderCm(){
+  const l=ls.get(cmKey(),[]),cl=ls.get("clikes",[]),cd=ls.get("cdis",[]);
+  const s=l.slice().sort(tabIdx?(a,b)=>b.ts-a.ts:(a,b)=>(cl.includes(b.id)-cl.includes(a.id))||b.ts-a.ts);
+  $("cn").textContent=l.length||"";
+  $("cprev").textContent=s.length?s[0].m:"Bình luận...";
+  $("cl").innerHTML=s.length?s.map(c=>`<div class="cmt"><div class="ava sm">${esc((c.by||"B")[0].toUpperCase())}</div><div class="cb"><small>@${esc(c.by||"Bạn")} • ${ago(c.ts)}</small>${esc(c.m)}
+    <div class="cact"><button class="${cl.includes(c.id)?"on":""}" onclick="cAct('clikes','${c.id}')">${IC.up}<span>${cl.includes(c.id)?1:""}</span></button>
+    <button class="${cd.includes(c.id)?"on":""}" onclick="cAct('cdis','${c.id}')">${IC.down}</button>
+    <button class="del" onclick="delCm('${c.id}')">Xóa</button></div></div></div>`).join(""):`<div class="empty">Chưa có bình luận.<br>Hãy là người đầu tiên.</div>`;
+}
+function cAct(n,id){if(needLogin())return;const on=flip(n,id);if(on)drop(n==="clikes"?"cdis":"clikes",id);renderCm()}
+function addCm(){
+  if(needLogin())return;
+  const m=$("ci").value.trim();if(!m)return;
+  const l=ls.get(cmKey(),[]);l.unshift({id:"c"+Date.now(),m,ts:Date.now(),by:getUser().name});
+  ls.set(cmKey(),l);$("ci").value="";renderCm();
+}
+function delCm(id){ls.set(cmKey(),ls.get(cmKey(),[]).filter(c=>c.id!==id));renderCm()}
+
+/* tài khoản (lưu trên thiết bị) */
+const getUser=()=>ls.get("user",null);
+function needLogin(){if(getUser())return false;openAcc();return true}
+function openAcc(){renderAcc();$("acct").classList.add("show");history.pushState({a:1},"")}
+function renderAcc(){
+  const u=getUser();
+  $("ab").innerHTML=u?`<div class="pf"><div class="ava">${esc(u.name[0].toUpperCase())}</div><div><b>${esc(u.name)}</b><span>${esc(u.email||"Tài khoản trên thiết bị này")}</span></div></div>
+    <p>Đã đăng ký ${ls.get("subs",[]).length} kênh • Đã thả tim ${ls.get("hearts",[]).length} phim</p>
+    <button class="sub on" onclick="logout()">Đăng xuất</button>`
+  :`<h3>Đăng nhập</h3><p>Đăng nhập để bình luận, thích, thả tim và đăng ký kênh. Tài khoản chỉ lưu trên thiết bị này.</p>
+    <input id="un" placeholder="Tên hiển thị" maxlength="30" autocomplete="off">
+    <input id="ue" type="email" placeholder="Email (không bắt buộc)" autocomplete="off">
+    <div class="err" id="err"></div><button class="sub" onclick="login()">Đăng nhập</button>`;
+}
+function login(){
+  const name=$("un").value.trim();
+  if(!name){$("err").textContent="Hãy nhập tên hiển thị.";return}
+  ls.set("user",{name,email:$("ue").value.trim()});
+  updateAccBtn();history.back();
+}
+function logout(){try{localStorage.removeItem("user")}catch(e){}updateAccBtn();history.back()}
+function updateAccBtn(){
+  const u=getUser(),L=u?u.name[0].toUpperCase():"B";
+  $("acc").innerHTML=u?`<span class="av">${esc(L)}</span>`:`<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>`;
+  document.querySelectorAll(".me").forEach(e=>e.textContent=L);
+}
+
+/* tìm kiếm */
+function searchFromPlayer(){closePlayer();$("hd").classList.add("searching");scrollTo(0,0);$("q").focus()}
+$("openSearch").onclick=()=>{$("hd").classList.add("searching");$("q").focus()};
+$("closeSearch").onclick=()=>{$("hd").classList.remove("searching");term="";$("q").value="";render()};
+$("q").oninput=e=>{term=e.target.value.trim().toLowerCase();render()};
+updateAccBtn();render();
+</script>
+</body>
+</html>
